@@ -1,0 +1,16 @@
+[settings]
+# Tells Mise: "If you see a uv.lock file, automatically activate the .venv"
+python.uv_venv_auto = true
+
+[tools]
+python = "3.13"
+uv = "latest"
+
+#Web/formatting tools
+node = "lts"
+prettier = "latest"
+
+[env]
+UV_PROJECT_ENVIRONMENT = ".venv"
+# Load environment variables from .env
+_.file = ".env"
