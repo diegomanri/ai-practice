@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Chat Stream</title>
+    <style>
+        body { font-family: sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; }
+        #chat-box { border: 1px solid #ccc; padding: 20px; min-height: 200px; margin-bottom: 20px; white-space: pre-wrap; background: #f9f9f9; }
+        input { width: 70%; padding: 10px; }
+        button { padding: 10px 20px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <h1>Ollama + FastAPI Streaming</h1>
+    
+    <div id="chat-box">Responses will appear here...</div>
+    
+    <div>
+        <input type="text" id="questionInput" placeholder="My question..." />
+        <button onclick="sendQuestion()">Ask</button>
+    </div>
+
+    <script>
+        async function sendQuestion() {
+            const input = document.getElementById("questionInput");
+            const output = document.getElementById("chat-box");
+            const question = input.value;
+            
+            // Clear previous text
+            output.innerText = "";
+            output.innerText = "Thinking...\n\n";
+
+            // --- THE FETCH LOGIC FROM THE BOOK ---
+            // We use POST because our Python backend expects it
+            const response = await fetch("/", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ question: question })
+            });
+
+            // Create a reader to read the stream chunk by chunk
+            const reader = response.body
+                .pipeThrough(new TextDecoderStream())
+                .getReader();
+
+            // Read the stream loop
+            while (true) {
+                const { value, done } = await reader.read();
+                if (done) break;
+                
+                // Update the UI with the new piece of text
+                output.innerText += value;
+            }
+        }
+    </script>
+</body>
+</html>
