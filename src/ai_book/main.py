@@ -1,11 +1,21 @@
 import logging
+import os
+from pathlib import Path
 
 import uvicorn
+from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, StreamingResponse
-from langchain_ollama import ChatOllama
+from langchain_google_genai import ChatGoogleGenerativeAI
 from pydantic import BaseModel
+
+load_dotenv()
+
+if "GOOGLE_API_KEY" not in os.environ:
+    print("Warning: GOOGLE_API_KEY not found in environment variables!")
+
+model = ChatGoogleGenerativeAI(model="gemini-2.5-flash-lite", temperature=0.7)
 
 app = FastAPI()
 app.add_middleware(
@@ -15,7 +25,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-model = ChatOllama(model="llama3.2")
 logger = logging.getLogger("uvicorn")
 
 
@@ -31,7 +40,7 @@ async def generate_response(question: str):
         async for chunk in model.astream(question):
             yield chunk.content
 
-    except Exception:
+    except Exception as e:
         logger.error(f"Stream error: {e}")
         yield "\n[System Error: Stream interrupted]"
 
@@ -39,9 +48,15 @@ async def generate_response(question: str):
         logger.info("Stream ended.")
 
 
+BASE_DIR = Path(__file__).resolve().parent
+
+
 @app.get("/", response_class=HTMLResponse)
 async def serve_ui():
-    with open("src/ai_book/index.html", "r") as f:
+    index_path = BASE_DIR / "index.html"
+    if not index_path.exists():
+        return HTMLResponse(content="<h1>Error: index.html not found</h1>", status_code=404)
+    with open(index_path, "r") as f:
         return f.read()
 
 
