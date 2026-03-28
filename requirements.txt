@@ -81,7 +81,7 @@ packaging==25.0
     # via
     #   langchain-core
     #   langsmith
-pyasn1==0.6.1
+pyasn1==0.6.3
     # via
     #   pyasn1-modules
     #   rsa
